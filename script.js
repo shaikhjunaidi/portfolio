@@ -1,24 +1,34 @@
-$(window).on('load', function() {
+window.addEventListener('load', function() {
     // Hide Preloader
     setTimeout(function() {
-        $('#preloader').fadeOut('slow');
+        const preloader = document.getElementById('preloader');
+        if (preloader) {
+            preloader.style.transition = 'opacity 0.5s ease';
+            preloader.style.opacity = '0';
+            setTimeout(() => { preloader.style.display = 'none'; }, 500);
+        }
     }, 500);
 
     // Initialize AOS
-    AOS.init({
-        duration: 800,
-        easing: 'ease-in-out',
-        once: true,
-        mirror: false
-    });
+    if (typeof AOS !== 'undefined') {
+        AOS.init({
+            duration: 800,
+            easing: 'ease-in-out',
+            once: true,
+            mirror: false
+        });
+    }
 });
 
-$(document).ready(function() {
+document.addEventListener('DOMContentLoaded', function() {
     // Current Year for Footer
-    $('#year').text(new Date().getFullYear());
+    const yearElement = document.getElementById('year');
+    if (yearElement) {
+        yearElement.textContent = new Date().getFullYear();
+    }
 
     // Typed.js Initialization
-    if ($('#typed').length) {
+    if (document.getElementById('typed')) {
         new Typed('#typed', {
             strings: ['Python Developer', 'Django Developer', 'Web Developer'],
             typeSpeed: 50,
@@ -29,7 +39,7 @@ $(document).ready(function() {
     }
 
     // Particles.js Initialization
-    if ($('#particles-js').length) {
+    if (document.getElementById('particles-js')) {
         particlesJS("particles-js", {
             "particles": {
                 "number": {
@@ -135,94 +145,125 @@ $(document).ready(function() {
     }
 
     // Scroll Progress Bar & Navbar Sticky
-    $(window).scroll(function() {
+    const scrollProgress = document.getElementById('scroll-progress');
+    const glassNavbar = document.querySelector('.glass-navbar');
+    const backToTop = document.getElementById('backToTop');
+
+    window.addEventListener('scroll', function() {
         let winScroll = document.body.scrollTop || document.documentElement.scrollTop;
         let height = document.documentElement.scrollHeight - document.documentElement.clientHeight;
         let scrolled = (winScroll / height) * 100;
-        $('#scroll-progress').css('width', scrolled + '%');
+        
+        if (scrollProgress) {
+            scrollProgress.style.width = scrolled + '%';
+        }
 
-        if ($(this).scrollTop() > 50) {
-            $('.glass-navbar').addClass('scrolled');
+        if (window.scrollY > 50) {
+            if (glassNavbar) glassNavbar.classList.add('scrolled');
         } else {
-            $('.glass-navbar').removeClass('scrolled');
+            if (glassNavbar) glassNavbar.classList.remove('scrolled');
         }
 
         // Back to Top Button visibility
-        if ($(this).scrollTop() > 300) {
-            $('#backToTop').addClass('show');
+        if (window.scrollY > 300) {
+            if (backToTop) backToTop.classList.add('show');
         } else {
-            $('#backToTop').removeClass('show');
+            if (backToTop) backToTop.classList.remove('show');
         }
     });
 
     // Back to Top Click
-    $('#backToTop').click(function() {
-        $('html, body').animate({scrollTop: 0}, 'smooth');
-        return false;
-    });
+    if (backToTop) {
+        backToTop.addEventListener('click', function(e) {
+            e.preventDefault();
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        });
+    }
 
     // Theme Toggle
-    const htmlElement = $('html');
-    const themeToggle = $('#theme-toggle');
-    const themeIcon = $('#theme-icon');
+    const htmlElement = document.documentElement;
+    const themeToggle = document.getElementById('theme-toggle');
+    const themeIcon = document.getElementById('theme-icon');
     
     // Check local storage for theme
     const savedTheme = localStorage.getItem('theme') || 'dark';
     setTheme(savedTheme);
 
-    themeToggle.click(function() {
-        const currentTheme = htmlElement.attr('data-theme');
-        const newTheme = currentTheme === 'dark' ? 'light' : 'dark';
-        setTheme(newTheme);
-    });
+    if (themeToggle) {
+        themeToggle.addEventListener('click', function() {
+            const currentTheme = htmlElement.getAttribute('data-theme');
+            const newTheme = currentTheme === 'dark' ? 'light' : 'dark';
+            setTheme(newTheme);
+        });
+    }
 
     function setTheme(theme) {
-        htmlElement.attr('data-theme', theme);
+        htmlElement.setAttribute('data-theme', theme);
         localStorage.setItem('theme', theme);
-        if (theme === 'dark') {
-            themeIcon.removeClass('fa-moon').addClass('fa-sun');
-        } else {
-            themeIcon.removeClass('fa-sun').addClass('fa-moon');
+        if (themeIcon) {
+            if (theme === 'dark') {
+                themeIcon.classList.remove('fa-moon');
+                themeIcon.classList.add('fa-sun');
+            } else {
+                themeIcon.classList.remove('fa-sun');
+                themeIcon.classList.add('fa-moon');
+            }
         }
     }
 
     // Formspree Integration
-    $('#contactForm').submit(function(e) {
-        e.preventDefault();
-        const form = $(this);
-        const btn = form.find('button[type="submit"]');
-        const originalText = btn.html();
-        
-        btn.html('<i class="fas fa-spinner fa-spin me-2"></i>Sending...');
-        btn.prop('disabled', true);
-        
-        // Submit using AJAX
-        $.ajax({
-            url: form.attr('action'),
-            method: form.attr('method'),
-            data: form.serialize(),
-            dataType: 'json',
-            success: function() {
-                btn.html('<i class="fas fa-check me-2"></i>Sent Successfully');
-                btn.removeClass('btn-primary').addClass('btn-success');
-                form[0].reset();
+    const contactForm = document.getElementById('contactForm');
+    if (contactForm) {
+        contactForm.addEventListener('submit', function(e) {
+            e.preventDefault();
+            const form = this;
+            const btn = form.querySelector('button[type="submit"]');
+            const originalText = btn.innerHTML;
+            
+            btn.innerHTML = '<i class="fas fa-spinner fa-spin me-2"></i>Sending...';
+            btn.disabled = true;
+            
+            const formData = new FormData(form);
+            const data = Object.fromEntries(formData.entries());
+            
+            // Submit using fetch
+            fetch(form.getAttribute('action'), {
+                method: form.getAttribute('method') || 'POST',
+                headers: {
+                    'Accept': 'application/json',
+                    'Content-Type': 'application/json'
+                },
+                body: JSON.stringify(data)
+            })
+            .then(response => {
+                if (response.ok) {
+                    btn.innerHTML = '<i class="fas fa-check me-2"></i>Sent Successfully';
+                    btn.classList.remove('btn-primary');
+                    btn.classList.add('btn-success');
+                    form.reset();
+                    
+                    setTimeout(function() {
+                        btn.innerHTML = originalText;
+                        btn.classList.remove('btn-success');
+                        btn.classList.add('btn-primary');
+                        btn.disabled = false;
+                    }, 3000);
+                } else {
+                    throw new Error('Network response was not ok');
+                }
+            })
+            .catch(error => {
+                btn.innerHTML = '<i class="fas fa-exclamation-circle me-2"></i>Error Sending';
+                btn.classList.remove('btn-primary');
+                btn.classList.add('btn-danger');
                 
                 setTimeout(function() {
-                    btn.html(originalText);
-                    btn.removeClass('btn-success').addClass('btn-primary');
-                    btn.prop('disabled', false);
+                    btn.innerHTML = originalText;
+                    btn.classList.remove('btn-danger');
+                    btn.classList.add('btn-primary');
+                    btn.disabled = false;
                 }, 3000);
-            },
-            error: function() {
-                btn.html('<i class="fas fa-exclamation-circle me-2"></i>Error Sending');
-                btn.removeClass('btn-primary').addClass('btn-danger');
-                
-                setTimeout(function() {
-                    btn.html(originalText);
-                    btn.removeClass('btn-danger').addClass('btn-primary');
-                    btn.prop('disabled', false);
-                }, 3000);
-            }
+            });
         });
-    });
+    }
 });
