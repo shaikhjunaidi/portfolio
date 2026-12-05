@@ -105,9 +105,10 @@ document.addEventListener('DOMContentLoaded', () => {
     window.addEventListener('resize', updateStatementFill, { passive: true });
   }
 
-  // IntersectionObserver for scroll reveals
-  const revealEls = document.querySelectorAll('.reveal');
+  // IntersectionObserver for scroll reveals (only animate elements genuinely below viewport)
+  const revealEls = Array.from(document.querySelectorAll('.reveal'));
   if (!prefersReducedMotion && 'IntersectionObserver' in window) {
+    const vh = window.innerHeight || 900;
     const observer = new IntersectionObserver(
       (entries) => {
         entries.forEach((entry) => {
@@ -117,13 +118,27 @@ document.addEventListener('DOMContentLoaded', () => {
           }
         });
       },
-      { threshold: 0.12 }
+      { threshold: 0.05, rootMargin: '80px 0px' }
     );
-    revealEls.forEach((el) => observer.observe(el));
+
+    revealEls.forEach((el) => {
+      const rect = el.getBoundingClientRect();
+      if (rect.top <= vh + 80) {
+        el.classList.add('is-visible');
+      } else {
+        el.classList.add('will-animate');
+        observer.observe(el);
+      }
+    });
+
+    window.addEventListener('hashchange', () => {
+      revealEls.forEach((el) => el.classList.add('is-visible'));
+    });
+
     // Safety fallback so nothing ever remains hidden
     setTimeout(() => {
       revealEls.forEach((el) => el.classList.add('is-visible'));
-    }, 1800);
+    }, 1200);
   } else {
     revealEls.forEach((el) => el.classList.add('is-visible'));
   }
